@@ -1,0 +1,342 @@
+[
+    {
+        "id": "cac6a30270984f2b",
+        "type": "tab",
+        "label": "demo-qdb",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "5eab2ce282700954",
+        "type": "qdb",
+        "z": "cac6a30270984f2b",
+        "name": "pg",
+        "connection": "ae80eef84d9363d9",
+        "output": "qdb",
+        "x": 450,
+        "y": 260,
+        "wires": [
+            [
+                "d0de375f44ace0ca"
+            ]
+        ]
+    },
+    {
+        "id": "29924561a3260964",
+        "type": "inject",
+        "z": "cac6a30270984f2b",
+        "name": "",
+        "props": [],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "x": 250,
+        "y": 260,
+        "wires": [
+            [
+                "5eab2ce282700954"
+            ]
+        ]
+    },
+    {
+        "id": "d0de375f44ace0ca",
+        "type": "function",
+        "z": "cac6a30270984f2b",
+        "name": "query",
+        "func": "const { qdb } = msg;\n\nconst result = await qdb\n    .select('*')\n    .from('users')\n    .limit(10);\nmsg.payload = result;\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 730,
+        "y": 400,
+        "wires": [
+            [
+                "0dee1410c0433343"
+            ]
+        ]
+    },
+    {
+        "id": "0dee1410c0433343",
+        "type": "debug",
+        "z": "cac6a30270984f2b",
+        "name": "debug db",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": true,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "payload",
+        "statusType": "auto",
+        "x": 920,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "94839adf406afac3",
+        "type": "qdb",
+        "z": "cac6a30270984f2b",
+        "name": "mssql",
+        "connection": "10dfad2772d298ba",
+        "output": "qdb",
+        "x": 450,
+        "y": 335,
+        "wires": [
+            [
+                "d0de375f44ace0ca"
+            ]
+        ]
+    },
+    {
+        "id": "d6f3e5afeb801547",
+        "type": "inject",
+        "z": "cac6a30270984f2b",
+        "name": "",
+        "props": [],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "x": 250,
+        "y": 335,
+        "wires": [
+            [
+                "94839adf406afac3"
+            ]
+        ]
+    },
+    {
+        "id": "75e764babbf97a08",
+        "type": "qdb",
+        "z": "cac6a30270984f2b",
+        "name": "sqlite",
+        "connection": "d1a00bb27893b3f5",
+        "output": "qdb",
+        "x": 450,
+        "y": 560,
+        "wires": [
+            [
+                "d0de375f44ace0ca"
+            ]
+        ]
+    },
+    {
+        "id": "1630c98c5e0a17a8",
+        "type": "inject",
+        "z": "cac6a30270984f2b",
+        "name": "",
+        "props": [],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "x": 250,
+        "y": 560,
+        "wires": [
+            [
+                "75e764babbf97a08"
+            ]
+        ]
+    },
+    {
+        "id": "c7510144b65cc12c",
+        "type": "qdb",
+        "z": "cac6a30270984f2b",
+        "name": "mysql8",
+        "connection": "79a2f818e1a43d2e",
+        "output": "qdb",
+        "x": 460,
+        "y": 485,
+        "wires": [
+            [
+                "d0de375f44ace0ca"
+            ]
+        ]
+    },
+    {
+        "id": "6a8c50b9f1ea1ee4",
+        "type": "inject",
+        "z": "cac6a30270984f2b",
+        "name": "",
+        "props": [],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "x": 250,
+        "y": 485,
+        "wires": [
+            [
+                "c7510144b65cc12c"
+            ]
+        ]
+    },
+    {
+        "id": "9bcad5957631be6a",
+        "type": "catch",
+        "z": "cac6a30270984f2b",
+        "name": "",
+        "scope": null,
+        "uncaught": true,
+        "x": 250,
+        "y": 160,
+        "wires": [
+            [
+                "2c263ece499fb571"
+            ]
+        ]
+    },
+    {
+        "id": "2c263ece499fb571",
+        "type": "debug",
+        "z": "cac6a30270984f2b",
+        "name": "debug catch",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": true,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "payload",
+        "statusType": "auto",
+        "x": 510,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "3ea85e289d22ae8a",
+        "type": "qdb",
+        "z": "cac6a30270984f2b",
+        "name": "mysql5",
+        "connection": "eb1ab245f211c4ee",
+        "output": "qdb",
+        "x": 460,
+        "y": 410,
+        "wires": [
+            [
+                "d0de375f44ace0ca"
+            ]
+        ]
+    },
+    {
+        "id": "6c73f4f0090468c2",
+        "type": "inject",
+        "z": "cac6a30270984f2b",
+        "name": "",
+        "props": [],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "x": 250,
+        "y": 410,
+        "wires": [
+            [
+                "3ea85e289d22ae8a"
+            ]
+        ]
+    },
+    {
+        "id": "ae80eef84d9363d9",
+        "type": "qdb-config",
+        "connectionName": "qdb-connection-pg",
+        "dbType": "pg",
+        "host": "127.0.0.1",
+        "port": "",
+        "user": "dev",
+        "database": "dev",
+        "searchPath": "[  \"public\"]",
+        "tns": "",
+        "filename": "",
+        "ssl": "false",
+        "options": "{}",
+        "pool": "{  \"min\": 0,  \"max\": 20,  \"acquireTimeoutMillis\": 5000,  \"createTimeoutMillis\": 5000,  \"idleTimeoutMillis\": 30000}",
+        "additionalConf": "{}"
+    },
+    {
+        "id": "10dfad2772d298ba",
+        "type": "qdb-config",
+        "connectionName": "qdb-connection-mssql",
+        "dbType": "mssql",
+        "host": "127.0.0.1",
+        "port": "",
+        "user": "dev",
+        "database": "dev",
+        "searchPath": "[\"public\"]",
+        "tns": "",
+        "filename": "",
+        "ssl": "true",
+        "options": "{\"encrypt\":false,\"trustServerCertificate\":true,\"enableArithAbort\":true,\"requestTimeout\":30000,\"connectTimeout\":15000,\"cancelTimeout\":5000,\"packetSize\":4096}",
+        "pool": "{\"min\":0,\"max\":10,\"acquireTimeoutMillis\":10000,\"createTimeoutMillis\":10000,\"idleTimeoutMillis\":30000}",
+        "additionalConf": "{}"
+    },
+    {
+        "id": "d1a00bb27893b3f5",
+        "type": "qdb-config",
+        "connectionName": "qdb-connection-sqlite",
+        "dbType": "sqlite3",
+        "host": "127.0.0.1",
+        "port": 3306,
+        "user": "",
+        "database": "",
+        "searchPath": "[]",
+        "tns": "",
+        "filename": "/data/db/lb.db",
+        "ssl": "true",
+        "options": "{}",
+        "pool": "{  \"min\": 0,  \"max\": 1}",
+        "additionalConf": "{}"
+    },
+    {
+        "id": "79a2f818e1a43d2e",
+        "type": "qdb-config",
+        "connectionName": "qdb-connection-mysql8",
+        "dbType": "mysql",
+        "host": "127.0.0.1",
+        "port": 3306,
+        "user": "dev",
+        "database": "dev",
+        "searchPath": "[]",
+        "tns": "",
+        "filename": "",
+        "ssl": "true",
+        "options": "{}",
+        "pool": "{  \"min\": 0,  \"max\": 20,  \"acquireTimeoutMillis\": 5000,  \"createTimeoutMillis\": 5000,  \"idleTimeoutMillis\": 30000}",
+        "additionalConf": "{}"
+    },
+    {
+        "id": "eb1ab245f211c4ee",
+        "type": "qdb-config",
+        "connectionName": "qdb-connection-mysql5",
+        "dbType": "mysql",
+        "host": "127.0.0.1",
+        "port": 3306,
+        "user": "dev",
+        "database": "dev",
+        "searchPath": "[\"public\"]",
+        "tns": "",
+        "filename": "",
+        "ssl": "true",
+        "options": "{}",
+        "pool": "{  \"min\": 0,  \"max\": 20,  \"acquireTimeoutMillis\": 5000,  \"createTimeoutMillis\": 5000,  \"idleTimeoutMillis\": 30000}",
+        "additionalConf": "{}"
+    },
+    {
+        "id": "dbe6ec25eca5f29e",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "@yuliqi/node-red-contrib-qdb": "0.0.1"
+        }
+    }
+]

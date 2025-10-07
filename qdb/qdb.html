@@ -1,0 +1,42 @@
+<script type="text/javascript">
+    RED.nodes.registerType('qdb', {
+        category: 'storage',           // 节点分类
+        color: '#e16426',              // 节点颜色
+        inputs: 1,                      // 输入端口数量
+        outputs: 1,                     // 输出端口数量
+        icon: 'db.svg',               // 节点图标
+        label: function () {
+            return this.name || "qdb";  // 节点显示名称，可动态
+        },
+        defaults: {                     // 配置参数
+            name: { value: "" },        // 节点名称
+            connection: { value: "", type: "qdb-config" }, // 引用配置节点
+            output: { value: "qdb" }
+        },
+        oneditprepare: function() {
+            $("#node-input-output").typedInput({ type: "msg", types: ["msg"] });
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="qdb">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> 名称</label>
+        <input type="text" id="node-input-name" placeholder="名称">
+    </div>
+    <div class="form-row">
+        <label for="node-input-connection"><i class="fa fa-link"></i> 链接</label>
+        <!-- <input type="text" id="node-input-connection" placeholder="connection"> -->
+        <select id="node-input-connection"></select>
+    </div>
+    <div class="form-row">
+        <label for="node-input-output"><i class="fa fa-sign-out"></i> 输出字段</label>
+        <input type="text" id="node-input-output" placeholder="默认 qdb" class="node-input-text">
+    </div>
+
+</script>
+
+<script type="text/html" data-help-name="qdb">
+    <p>自定义Node-RED节点，用于配置和使用 <a href="https://knexjs.org/guide/">Knex</a></p>
+    <p>此节点将Knex实例放入<code>msg.qdb</code>对象中，您可以在后续节点中使用它来执行数据库操作。</p>
+</script>

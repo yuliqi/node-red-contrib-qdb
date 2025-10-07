@@ -1,0 +1,343 @@
+<script type="text/javascript">
+RED.nodes.registerType('qdb-config', {
+    category: 'config',
+    color: '#e16426',
+    inputs: 0,
+    icon: 'db.svg',
+    label: function() { return this.connectionName || 'qdb-connection'; },
+    defaults: {
+        connectionName: { value:"" },
+        dbType: { value:"mysql", required:true },
+        host: { value:"127.0.0.1" },
+        port: { value: "", validate:RED.validators.number() },
+        user: { value: "" },
+        database: { value:"" }, // MySQL/Postgres/MSSQL 或 Oracle ServiceName
+        searchPath: { value:'["public"]' }, // 新增 PostgreSQL searchPath
+        tns: { value:"" },      // Oracle TNS 可选
+        filename: { value:"" }, // SQLite 文件路径
+        ssl: { value:"false" },
+        options: { value:"{}" },
+        pool: { value:'{}' },
+        additionalConf: { value:"{}" }
+    },
+    credentials: {
+        password: { type:"password" }
+    },
+oneditprepare: function () {
+    const isNew = !this.connectionName || this.connectionName.trim() === "";
+
+    const dbTypeEl = $("#node-config-input-dbType");
+    const nameEl = $("#node-config-input-connectionName");
+    const tnsEl = $("#node-config-input-tns");
+
+    // ==== typedInput 初始化 ====
+
+    dbTypeEl.typedInput({
+        type: "str",
+        types: [
+            {
+                value: "mysql",
+                label: "Database Type",
+                icon: "fa fa-database",
+                options: [
+                    { value: "mysql", label: "MySQL / MariaDB" },
+                    { value: "pg", label: "PostgreSQL" },
+                    { value: "mssql", label: "SQL Server" },
+                    { value: "oracledb", label: "Oracle" },
+                    { value: "sqlite3", label: "SQLite" }
+                ]
+            }
+        ]
+    });
+
+    const jsonFields = [
+        "#node-config-input-options",
+        "#node-config-input-pool",
+        "#node-config-input-additionalConf",
+        "#node-config-input-searchPath"
+    ];
+    jsonFields.forEach(sel => $(sel).typedInput({ type: "json", types: ["json"] }));
+
+    $("#node-config-input-ssl").typedInput({ type: "bool", types: ["bool"], options: ["true", "false"] });
+
+    // ==== 默认值定义 ====
+    const DEFAULT_POOLS = {
+        sqlite3: { min: 0, max: 1 },
+        common: { min: 0, max: 20, acquireTimeoutMillis: 5000, createTimeoutMillis: 5000, idleTimeoutMillis: 30000 },
+        oracle: { min: 0, max: 20, acquireTimeoutMillis: 5000, idleTimeoutMillis: 30000 }
+    };
+
+    const DEFAULT_OPTIONS = {
+        mssql: {
+            encrypt: true,
+            trustServerCertificate: false,
+            requestTimeout: 30000,
+            connectionTimeout: 15000,
+            cancelTimeout: 5000
+        },
+        common: {}
+    };
+
+    const DEFAULT_SEARCH_PATH = ["public"];
+
+    function setDefaultValues(type) {
+        const poolEl = $("#node-config-input-pool");
+        const optionsEl = $("#node-config-input-options");
+        const searchEl = $("#node-config-input-searchPath");
+
+        function jsonVal(el, obj) {
+            el.typedInput("value", JSON.stringify(obj, null, 2));
+        }
+
+        switch (type) {
+            case "sqlite3":
+                jsonVal(poolEl, DEFAULT_POOLS.sqlite3);
+                jsonVal(optionsEl, DEFAULT_OPTIONS.common);
+                searchEl.typedInput("value", "[]");
+                break;
+            case "mysql":
+                jsonVal(poolEl, DEFAULT_POOLS.common);
+                jsonVal(optionsEl, DEFAULT_OPTIONS.common);
+                searchEl.typedInput("value", "[]");
+                break;
+            case "pg":
+                jsonVal(poolEl, DEFAULT_POOLS.common);
+                jsonVal(optionsEl, DEFAULT_OPTIONS.common);
+                jsonVal(searchEl, DEFAULT_SEARCH_PATH);
+                break;
+            case "mssql":
+                jsonVal(poolEl, DEFAULT_POOLS.common);
+                jsonVal(optionsEl, DEFAULT_OPTIONS.mssql);
+                searchEl.typedInput("value", "[]");
+                break;
+            case "oracledb":
+                jsonVal(poolEl, DEFAULT_POOLS.oracle);
+                jsonVal(optionsEl, DEFAULT_OPTIONS.common);
+                searchEl.typedInput("value", "[]");
+                break;
+        }
+    }
+
+    // ==== 控制隐藏显示 ====
+    function toggleFields() {
+        const type = dbTypeEl.typedInput('value');
+        const tnsFilled = (tnsEl.val() || "").trim() !== "";
+
+        const isSQLite = type === "sqlite3";
+        const isOracle = type === "oracledb";
+        const isPostgres = type === "pg";
+        const isMSSQL = type === "mssql";
+
+        $("#row-filename").toggle(isSQLite);
+        $("#row-host,#row-port,#row-database").toggle(!isSQLite && !(isOracle && tnsFilled));
+        $("#row-user,#row-password").toggle(!isSQLite);
+        $("#row-tns").toggle(isOracle);
+        $("#row-ssl").toggle(isPostgres || isOracle);
+        $("#row-options").toggle(isOracle || isMSSQL);
+        $("#row-searchPath").toggle(isPostgres);
+
+        // SQLite 强制隐藏无关项
+        if (isSQLite) {
+            $("#row-ssl,#row-options,#row-searchPath").hide();
+        }
+    }
+
+    // ==== 事件绑定 ====
+    dbTypeEl.on("change", function () {
+        if (isNew) { 
+            const newType = dbTypeEl.typedInput('value');
+            setDefaultValues(newType);
+        }
+        toggleFields();
+    });
+    tnsEl.on("input", toggleFields);
+
+    // ==== 初始化 UI & 默认值 ====
+    
+    if (isNew) { 
+        nameEl.val(`qdb-connection-${Date.now()}`);
+
+        const defaultDbType = dbTypeEl.typedInput('value');
+        setDefaultValues(defaultDbType);
+    }
+
+    toggleFields();
+}
+
+
+});
+</script>
+
+<script type="text/html" data-template-name="qdb-config">
+<div class="form-row">
+    <label><i class="fa fa-link"></i> 连接名称</label>
+    <input type="text" id="node-config-input-connectionName" placeholder="自定义连接名称，默认生成唯一标识">
+</div>
+
+<div class="form-row">
+    <label><i class="fa fa-database"></i> 数据库类型</label>
+    <input type="text" id="node-config-input-dbType">
+</div>
+
+<div id="row-host" class="form-row">
+    <label><i class="fa fa-server"></i> 主机地址</label>
+    <input type="text" id="node-config-input-host" placeholder="数据库服务器地址">
+</div>
+
+<div id="row-port" class="form-row">
+    <label><i class="fa fa-plug"></i> 端口</label>
+    <input type="text" id="node-config-input-port" placeholder="数据库端口号">
+</div>
+
+<div id="row-user" class="form-row">
+    <label><i class="fa fa-user"></i> 用户名</label>
+    <input type="text" id="node-config-input-user" placeholder="数据库用户名">
+</div>
+
+<div id="row-password" class="form-row">
+    <label><i class="fa fa-key"></i> 密码</label>
+    <input type="password" id="node-config-input-password" placeholder="数据库密码">
+</div>
+
+<div id="row-database" class="form-row">
+    <label><i class="fa fa-table"></i> 数据库</label>
+    <input type="text" id="node-config-input-database" placeholder="MySQL/Postgres/SQL Server: 数据库名，Oracle: ServiceName">
+</div>
+
+<div class="form-row" id="row-searchPath">
+    <label><i class="fa fa-list"></i>searchPath</label>
+    <input type="text" id="node-config-input-searchPath" placeholder='JSON 数组，例如 ["knex","public"]'>
+</div>
+
+<div id="row-tns" class="form-row">
+    <label><i class="fa fa-link"></i> Oracle TNS</label>
+    <input type="text" id="node-config-input-tns" placeholder="可选,填写则覆盖 Host/Port/ServiceName">
+</div>
+
+<div id="row-filename" class="form-row">
+    <label><i class="fa fa-file"></i> SQLite 路径</label>
+    <input type="text" id="node-config-input-filename" placeholder="/data/sqlite.db">
+</div>
+
+<div id="row-ssl" class="form-row">
+    <label><i class="fa fa-shield"></i> SSL</label>
+    <input type="text" id="node-config-input-ssl" placeholder="true 或 false">
+</div>
+
+<div id="row-options" class="form-row">
+    <label><i class="fa fa-cogs"></i> 高级选项</label>
+    <input type="text" id="node-config-input-options" placeholder='JSON 格式，例如 {"encrypt":true}'>
+</div>
+
+<div class="form-row">
+    <label><i class="fa fa-tasks"></i> 连接池配置</label>
+    <input type="text" id="node-config-input-pool" placeholder='JSON 格式，例如 {"min":0,"max":20}'>
+</div>
+
+<div class="form-row">
+    <label><i class="fa fa-wrench"></i> 附加配置</label>
+    <input type="text" id="node-config-input-additionalConf" placeholder='JSON 格式，例如 {"debug":false}'>
+</div>
+</script>
+
+
+<script type="text/html" data-help-name="qdb-config">
+<p>配置 Knex 数据库连接，支持以下数据库类型：</p>
+<ul>
+    <li>MySQL / MariaDB</li>
+    <li>PostgreSQL</li>
+    <li>SQL Server (MSSQL)</li>
+    <li>Oracle</li>
+    <li>SQLite</li>
+</ul>
+
+<h3>基础字段说明</h3>
+<ul>
+    <li><b>连接名称</b>：自定义连接名称，未填写时自动生成唯一标识。</li>
+    <li><b>数据库类型</b>：选择对应数据库。</li>
+    <li><b>主机 / 端口 / 用户 / 密码 / 数据库名称</b>：非 SQLite 必填，Oracle 用户名和密码必填，如果填写 TNS 则可隐藏 host/port/database。</li>
+    <li><b>SQLite 文件路径</b>：仅 SQLite 使用。</li>
+    <li><b>SSL</b>：PostgreSQL / Oracle 可启用 SSL 连接，值为 true / false。</li>
+</ul>
+
+<h3>通过环境变量配置</h3>
+<p>可在 Node-RED 环境变量中定义数据库连接参数，实现跨环境（开发 / 测试 / 生产）配置切换。支持的写法如下：</p>
+<pre><code>host: ${DB_HOST}
+port: ${DB_PORT}
+user: ${DB_USER}
+password: ${DB_PASS}
+database: ${DB_NAME}
+filename: ${SQLITE_PATH}
+tns: ${ORACLE_TNS}
+</code></pre>
+<p>示例：</p>
+<pre><code># settings.js 或系统环境变量中定义
+process.env.DB_HOST = "192.168.1.10";
+process.env.DB_USER = "root";
+process.env.DB_PASS = "123456";
+process.env.DB_NAME = "testdb";
+</code></pre>
+<p>在节点配置中可直接写入 <code>${DB_HOST}</code>，部署时自动替换为实际环境变量值。</p>
+
+<h3>PostgreSQL 特殊说明</h3>
+<ul>
+    <li><b>searchPath</b>：可选，JSON 数组格式，指定初始化 schema 路径，例如 <code>["knex","public"]</code>。默认值为 <code>["public"]</code>。</li>
+</ul>
+
+<h3>Oracle 特殊说明</h3>
+<ul>
+    <li><b>TNS 名称</b>：可选，填写 TNS 时将使用 TNS 连接，host/port/database 会隐藏。</li>
+    <li><b>用户名 (user)</b>：必填，无论使用 TNS 或 host/port/serviceName。</li>
+    <li><b>密码 (password)</b>：必填。</li>
+    <li><b>高级选项 (options)</b>：可传递 Oracle 特定参数，例如 <code>stmtCacheSize</code>、<code>fetchAsString</code>、<code>externalAuth</code> 等。</li>
+</ul>
+
+<h3>MSSQL 高级选项（options）</h3>
+<p>填写 JSON 格式，高级控制连接参数，示例：</p>
+<pre><code>{
+  "encrypt": true,
+  "trustServerCertificate": false,
+  "requestTimeout": 30000,
+  "connectionTimeout": 15000,
+  "enableArithAbort": true,
+  "cancelTimeout": 5000
+}</code></pre>
+
+<h3>连接池配置（pool）</h3>
+<p>JSON 格式示例：</p>
+<pre><code>{
+  "min":0,
+  "max":20,
+  "acquireTimeoutMillis":5000,
+  "createTimeoutMillis":5000,
+  "idleTimeoutMillis":30000
+}</code></pre>
+<p>注意：MSSQL 仅 Knex 模拟池，性能可能有限。</p>
+
+<h3>附加配置（additionalConf）</h3>
+<p>最外层 Knex 配置，可覆盖或补充默认配置，示例：</p>
+<pre><code>{
+  "debug": false,
+  "wrapIdentifier": fn,
+  "postProcessResponse": fn
+}</code></pre>
+<p>可选字段说明：</p>
+<ul>
+    <li><b>debug</b>：boolean，开启 Knex 调试日志</li>
+    <li><b>wrapIdentifier</b>：function，自定义标识符包装</li>
+    <li><b>postProcessResponse</b>：function，自定义返回数据处理</li>
+    <li>更多 Knex 支持的配置可直接写入 JSON</li>
+</ul>
+
+<h3>使用说明总结</h3>
+<ul>
+    <li>支持通过 <code>${ENV_NAME}</code> 引用环境变量。</li>
+    <li>SQLite 仅需填写 <b>文件路径</b>，其他字段隐藏。</li>
+    <li>PostgreSQL 可启用 SSL 连接，并可自定义 <b>searchPath</b>。</li>
+    <li>Oracle 可使用 TNS 或 host/port/serviceName，用户名和密码必填。</li>
+    <li>MSSQL 高级选项请填写 JSON，参考示例。</li>
+    <li>连接池配置支持 JSON，MSSQL 模拟池。</li>
+    <li>附加配置支持 JSON，可覆盖 Knex 默认行为。</li>
+    <li>未指定连接名时，将自动生成唯一标识。</li>
+</ul>
+</script>
